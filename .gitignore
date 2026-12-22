@@ -1,0 +1,65 @@
+# Prebuilt installers & archives (publish via GitHub Releases with SHA256SUMS.txt)
+*.apk
+*.aab
+*.ap_
+*.exe
+*.msi
+*.zip
+*.rar
+*.7z
+*.doc
+*.docx
+*.pdf
+*.wps
+
+# Signing keys & credentials (NEVER commit keys or passwords)
+*.pk8
+*.pem
+*.jks
+*.keystore
+*.p12
+*.pfx
+signing.properties
+local.properties
+
+# Android & Gradle build artifacts
+.gradle/
+build/
+*/build/
+out/
+captures/
+*.hprof
+problems-report.html
+
+# .NET / Visual Studio build artifacts
+bin/
+obj/
+*/bin/
+*/obj/
+*/*/bin/
+*/*/obj/
+*.suo
+*.user
+*.pdb
+*.ilk
+*.exp
+
+# Internal scratch & vendor drop folders
+_vendor_docs_tmp/
+_internal_notes/
+
+# IDE, OS & temporary files
+.idea/
+.vscode/
+.vs/
+.claude/
+.workbuddy/
+.cursor/
+__MACOSX/
+.DS_Store
+Thumbs.db
+._*
+~$*
+*.log
+*.bak
+backup/

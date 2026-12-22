@@ -1,0 +1,160 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>HidPosScanner</name>
+    </assembly>
+    <members>
+        <member name="T:HidPosScanner.HidPosProtocol">
+            <summary>
+            Managed encoder, decoder, and multi-packet assembler for the 64-byte USB HID-POS protocol.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.HidPosProtocol.BuildTriggerReport(HidPosScanner.TriggerCommand)">
+            <summary>
+            Builds a 64-byte HID-POS output report for a software trigger command.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.HidPosProtocol.TranslateEscapedCommand(System.String)">
+            <summary>
+            Translates C-style escape sequences (\r, \n, \t, \v, \a, \\, \ooo, \xHH) into raw bytes.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.HidPosProtocol.BuildSerialCommandReport(System.Byte[])">
+            <summary>
+            Wraps translated serial command bytes into a padded 64-byte vendor output report (0xFD).
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.HidPosProtocol.GetReportOffset(System.Byte[],System.Int32,System.Int32)">
+            <summary>
+            Strips an optional leading 0x00 report-number byte emitted by some 65-byte Windows HID descriptors.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.HidPosProtocol.ReportAssembler">
+            <summary>
+            Stateful assembler that validates individual 64-byte HID-POS input reports and
+            concatenates continuation packets until byte 63 is 0x00.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.NativeHidApi">
+            <summary>
+            Internal Win32 HID / SetupAPI / Kernel32 P/Invoke declarations supporting both x86 and x64.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.ScannerClient">
+            <summary>
+            Managed AnyCPU (x86/x64) Windows HID-POS barcode scanner client with overlapped I/O,
+            pinned buffers, per-session handle lifetime, and thread-safe event delivery.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.ScannerClient.Session">
+            <summary>
+            Per-open connection session isolating handles, stop events, assembler state, and
+            reader thread lifetime. Resources are disposed strictly when Closing is true and ActiveOps reaches 0.
+            </summary>
+        </member>
+        <member name="E:HidPosScanner.ScannerClient.DataReceived">
+            <summary>Raised on the background reader thread when a complete barcode is decoded.</summary>
+        </member>
+        <member name="E:HidPosScanner.ScannerClient.ErrorOccurred">
+            <summary>Raised on the background reader thread when a protocol or I/O error occurs.</summary>
+        </member>
+        <member name="E:HidPosScanner.ScannerClient.Disconnected">
+            <summary>Raised on the background reader thread if the scanner disconnects unexpectedly.</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.#ctor">
+            <summary>Initializes a new client using <see cref="P:HidPosScanner.ScannerConfig.Defaults"/>.</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.#ctor(HidPosScanner.ScannerConfig)">
+            <summary>Initializes a new client using the supplied <paramref name="config"/>.</summary>
+        </member>
+        <member name="P:HidPosScanner.ScannerClient.IsOpen">
+            <summary>Gets whether a scanner session is currently open.</summary>
+        </member>
+        <member name="P:HidPosScanner.ScannerClient.ConnectedDeviceId">
+            <summary>Gets the matched USB VID:PID of the open scanner, or <c>null</c> when closed.</summary>
+        </member>
+        <member name="P:HidPosScanner.ScannerClient.Config">
+            <summary>Gets the immutable configuration bound to this client.</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.Open">
+            <summary>
+            Enumerates connected Windows HID devices, opens the first matching HID-POS scanner,
+            and configures its input buffer count.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.Close">
+            <summary>
+            Detaches the active session, signals cancellation to in-flight reads, joins the reader
+            thread if present, and releases OS handles once all active operations on the session exit.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.Read(HidPosScanner.ScanResult@)">
+            <summary>
+            Synchronously reads one complete barcode using <see cref="P:HidPosScanner.ScannerConfig.DefaultReadTimeoutMs"/>.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.Read(System.Int32,HidPosScanner.ScanResult@)">
+            <summary>
+            Synchronously reads and reassembles one complete barcode.
+            </summary>
+            <param name="timeoutMs">
+            Less than 0 waits until data arrives or close; 0 performs one immediate poll;
+            greater than 0 waits up to <paramref name="timeoutMs"/> milliseconds.
+            </param>
+            <param name="result">Populated on <see cref="F:HidPosScanner.ScannerErrorCode.Ok"/>; otherwise <c>null</c>.</param>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.StartContinuousRead">
+            <summary>
+            Starts a background reader thread raising <see cref="E:HidPosScanner.ScannerClient.DataReceived"/>, <see cref="E:HidPosScanner.ScannerClient.ErrorOccurred"/>,
+            and <see cref="E:HidPosScanner.ScannerClient.Disconnected"/>. Trigger and serial writes may run concurrently.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.StopContinuousRead">
+            <summary>
+            Stops the background reader thread without closing the open scanner session.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.TriggerStart(System.Int32)">
+            <summary>Sends a software trigger start report (<see cref="F:HidPosScanner.TriggerCommand.StartDecode"/>).</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.TriggerStop(System.Int32)">
+            <summary>Sends a software trigger stop report (<see cref="F:HidPosScanner.TriggerCommand.StopDecode"/>).</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.SendTriggerCommand(HidPosScanner.TriggerCommand,System.Int32)">
+            <summary>Sends a 64-byte HID-POS software trigger output report (<c>0x04</c>).</summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.SendSerialCommand(System.String,System.Int32)">
+            <summary>
+            Translates C-style escape sequences and writes a padded <c>0xFD</c> vendor output report.
+            </summary>
+        </member>
+        <member name="M:HidPosScanner.ScannerClient.Dispose">
+            <summary>Closes the active scanner session and marks this client as disposed.</summary>
+        </member>
+        <member name="T:HidPosScanner.ScannerConfig">
+            <summary>
+            Immutable configuration options for <see cref="T:HidPosScanner.ScannerClient"/>.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.ScannerDeviceId">
+            <summary>
+            Immutable USB Vendor ID and Product ID pair identifying a supported HID-POS scanner.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.ScannerErrorCode">
+            <summary>
+            Unified error codes returned by HID-POS scanner operations.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.ScanResult">
+            <summary>
+            Immutable decoded barcode result returned by a single or multi-packet HID-POS transfer.
+            </summary>
+        </member>
+        <member name="T:HidPosScanner.TriggerCommand">
+            <summary>
+            Software trigger commands supported by the HID-POS scanner interface.
+            </summary>
+        </member>
+    </members>
+</doc>
